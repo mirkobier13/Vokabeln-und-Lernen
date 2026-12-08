@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d5fa8">
+<title>Vokabeltrainer Englisch</title>
+<meta name="claude:search" content="Vokabeltrainer für Englisch-Schulbuchvokabeln auf PC und Handy. Fragt täglich 10 neue Vokabeln der aktuellen Unit und 10 ältere ab, in beide Richtungen, per Tastatur oder Mikrofon, und erstellt Vokabeltests mit 10 bis 30 Wörtern zum Ausdrucken oder am Bildschirm. Karteikasten- und Lernapp-Stil mit Units, Themes, Story und Focus on language.">
+<style>
+/* VOICE everyday: Lern-App für Schüler, ruhig, klar, ermutigend
+   IDEA die Vokabelseite des Schulbuchs: blaues Kopfband, orange Unit-Leiste, Abschnittsfarben
+   PICTURE die Abfragekarte selbst, groß in der Mitte
+   COLOUR weiß, Buchblau #1d5fa8, Unit-Orange #f39200, Grün/Rot für richtig/falsch
+   TYPE Nunito für alles, Ziffern tabellarisch
+   LAYOUT schmale Kopfleiste mit Reitern, darunter eine Spalte bis 760px; am Handy volle Breite */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#11151b);--card:light-dark(#ffffff,#1a2029);--ink:light-dark(#16202c,#e8edf3);--mute:light-dark(#5b6676,#9aa6b5);--line:light-dark(#dde3ea,#2c3540);--blue:#1d5fa8;--blue2:light-dark(#e6f0fb,#1b2a3d);--orange:#f39200;--ok:#2e9d4f;--okbg:light-dark(#e7f6ec,#163322);--bad:#d33a2c;--badbg:light-dark(#fdecea,#3a1b18)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.5 Nunito,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:12px max(4vw,14px) 0}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;max-width:900px;margin:0 auto}
+h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.01em}
+.unitpill{background:var(--orange);color:#fff;border-radius:99px;padding:3px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+nav{display:flex;gap:4px;max-width:900px;margin:10px auto 0;overflow-x:auto}
+nav button{flex:none;background:transparent;color:#dbe8f7;border:0;border-radius:10px 10px 0 0;padding:10px 16px;font:700 15.5px Nunito,"Segoe UI",sans-serif;min-height:44px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:900px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+section[hidden]{display:none}
+h2{font-size:24px;margin:4px 0 12px;line-height:1.15}
+h3{font-size:18px;margin:20px 0 8px}
+p{margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 200px}
+.muted{color:var(--mute);font-size:14.5px}
+button.b,label.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid var(--blue);background:var(--blue);color:#fff;font:700 16px Nunito,"Segoe UI",sans-serif;cursor:pointer}
+button.b.sec,label.b.sec{background:transparent;color:var(--blue)}
+:root[data-theme=dark] button.b.sec{color:#7fb0ff;border-color:#7fb0ff}
+button.b:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,label.b:focus-within{outline:3px solid var(--orange);outline-offset:2px}
+input[type=text],select,textarea{font:16px Nunito,"Segoe UI",sans-serif;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+textarea{min-height:120px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.quiz{text-align:center;padding:26px 18px}
+.badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.badge{font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--blue2);color:var(--blue);white-space:nowrap}
+:root[data-theme=dark] .badge{color:#9cc4ff}
+.badge.o{background:var(--orange);color:#fff}
+.badge.old{background:#7a4ac8;color:#fff}
+.prompt{font-size:clamp(26px,6vw,38px);font-weight:800;line-height:1.15;margin:8px 0 4px;overflow-wrap:anywhere}
+.hint{color:var(--mute);font-size:15px;margin-bottom:14px}
+.answer{display:flex;gap:8px;max-width:560px;margin:14px auto 0}
+.answer input{font-size:20px;text-align:center}
+.ic{width:52px;flex:none;padding:0}
+.ic svg{width:24px;height:24px}
+.ic.rec{background:var(--bad);border-color:var(--bad)}
+.fb{margin:16px auto 0;max-width:560px;border-radius:14px;padding:14px;text-align:left}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}
+.fb.bad{background:var(--badbg);border:2px solid var(--bad)}
+.fb b.t{display:block;font-size:18px;margin-bottom:4px}
+.fb .sol{font-size:20px;font-weight:800}
+.ex{font-style:italic;color:var(--mute);margin-top:6px}
+.qbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--mute);font-weight:700}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.b svg{width:20px;height:20px;flex:none}
+tr.marker td{background:light-dark(#fff3df,#3a2a10)}
+tr.later td{opacity:.45}
+.sec-h{display:flex;align-items:center;gap:8px;margin:22px 0 6px;font-weight:800;font-size:17px}
+.sec-h .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.st{font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.st.n{background:var(--line);color:var(--mute)}.st.l{background:#fff1d6;color:#8a5a00}.st.k{background:var(--okbg);color:var(--ok)}.st.w{background:var(--badbg);color:var(--bad)}
+.mini{min-height:36px;padding:4px 10px;font-size:13.5px;border-radius:9px;border:1.5px solid var(--blue);background:transparent;color:var(--blue);font-weight:700;cursor:pointer;white-space:nowrap}
+:root[data-theme=dark] .mini{color:#9cc4ff;border-color:#9cc4ff}
+.testitem{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.testitem .n{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+.testitem.ok input{border-color:var(--ok);background:var(--okbg)}
+.testitem.bad input{border-color:var(--bad);background:var(--badbg)}
+.testitem .corr{grid-column:2/4;font-size:14.5px;color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16202c;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 6px 24px #0005;z-index:50;max-width:92vw;font-weight:600}
+dialog{border:0;border-radius:16px;padding:20px;max-width:440px;width:92vw;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0007}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:14px;margin:8px 0}
+#printArea{display:none}
+@media(max-width:600px){.testitem{grid-template-columns:1.8em minmax(0,1fr)}.testitem input,.testitem .corr{grid-column:2}table{font-size:14px}.hide-s{display:none}}
+@media print{
+  body{background:#fff;color:#000;font-size:12pt}
+  header,main,.toast{display:none!important}
+  #printArea{display:block}
+  .pg{page-break-after:always;padding:0 4mm}
+  .pg:last-child{page-break-after:auto}
+  .pg h1{font-size:18pt;color:#000;margin:0 0 4mm}
+  .pg .meta{display:flex;gap:10mm;margin-bottom:6mm;font-size:11pt}
+  .pg .meta span{flex:1;border-bottom:1px solid #000;padding-bottom:1mm}
+  .pg h2{font-size:13pt;margin:6mm 0 2mm}
+  .pg table{font-size:11.5pt}
+  .pg td{padding:2.2mm 1mm;border-bottom:1px solid #999}
+  .pg td.l{width:45%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Vokabeltrainer Englisch</h1><span class="unitpill" id="unitPill">Unit 1</span></div>
+  <nav role="tablist" aria-label="Bereiche">
+    <button role="tab" data-tab="today" aria-selected="true">Heute</button>
+    <button role="tab" data-tab="test" aria-selected="false">Vokabeltest</button>
+    <button role="tab" data-tab="list" aria-selected="false">Vokabeln</button>
+    <button role="tab" data-tab="data" aria-selected="false">Daten &amp; Updates</button>
+  </nav>
+</header>
+
+<main>
+<section id="tab-today"></section>
+<section id="tab-test" hidden></section>
+<section id="tab-list" hidden></section>
+<section id="tab-data" hidden></section>
+</main>
+<div id="printArea"></div>
+<dialog id="dlg"><p id="dlgText"></p><div class="row" style="justify-content:flex-end"><button class="b sec" id="dlgNo">Abbrechen</button><button class="b" id="dlgYes">Ja</button></div></dialog>
+
+<script>
+{
+// ===================================================================== Daten
+const BUILTIN = [{"unit":1,"title":"Together again","source":"Schulbuch S. 164–167","entries":[{"id":"u01-001","section":"Unit 1","page":8,"en":"at the seaside","de":"am Meer, an der See","ex":"Holidays at the seaside are great!"},{"id":"u01-002","section":"Unit 1","page":8,"en":"sunny","de":"sonnig","ex":"It's sunny."},{"id":"u01-003","section":"Unit 1","page":8,"en":"Spain","de":"Spanien"},{"id":"u01-004","section":"Unit 1","page":8,"en":"stadium","de":"Stadion"},{"id":"u01-005","section":"Unit 1","page":8,"en":"sentence","de":"Satz","ex":"\"At night\" is a phrase, but \"I sleep at night.\" is a sentence."},{"id":"u01-006","section":"Unit 1","page":8,"en":"mountain","de":"Berg"},{"id":"u01-007","section":"Unit 1","page":8,"en":"Turkey","de":"die Türkei","ex":"She's from Turkey. = Sie ist aus der Türkei."},{"id":"u01-008","section":"Unit 1","page":8,"en":"Munich","de":"München"},{"id":"u01-009","section":"Unit 1","page":8,"en":"weather","de":"Wetter"},{"id":"u01-010","section":"Unit 1","page":8,"en":"fantastic","de":"fantastisch"},{"id":"u01-011","section":"Unit 1","page":8,"en":"rainy","de":"regnerisch","ex":"It's rainy."},{"id":"u01-012","section":"Unit 1","page":8,"en":"last week","de":"vorige/letzte Woche"},{"id":"u01-013","section":"Theme 1","page":10,"en":"Nice to be together again.","de":"Schön, wieder zusammen zu sein.","ex":"It's always nice to see you!","deA":["Schön, wieder zusammen zu sein","Schön, wieder zusammen zu sein!"]},{"id":"u01-014","section":"Theme 1","page":10,"en":"Give me five!","de":"Gib mir fünf!","deHint":"Aufforderung, gegen die erhobene Hand des Gegenübers zu klatschen"},{"id":"u01-015","section":"Theme 1","page":10,"en":"guys (pl)","de":"Leute","deHint":"als Anrede verwendet"},{"id":"u01-016","section":"Theme 1","page":10,"en":"yeah (infml)","de":"ja"},{"id":"u01-017","section":"Theme 1","page":10,"en":"the US (= the United States)","de":"die USA, die Vereinigten Staaten","enA":["the US","the United States","the USA"]},{"id":"u01-018","section":"Theme 1","page":10,"en":"(to) read: I read","de":"lesen: ich las, ich habe gelesen","ex":"I always read in bed. – Yesterday I read a comic.","enA":["read","I read"]},{"id":"u01-019","section":"Theme 1","page":11,"en":"factory","de":"Fabrik"},{"id":"u01-020","section":"Theme 1","page":11,"en":"easy","de":"einfach, leicht","ex":"This exercise isn't hard. It's really easy."},{"id":"u01-021","section":"Theme 1","page":11,"en":"strict","de":"streng, strikt","ex":"Our maths teacher is very nice and not too strict."},{"id":"u01-022","section":"Theme 1","page":11,"en":"alone","de":"allein(e)","ex":"Are you alone in the house? Is your family not at home?"},{"id":"u01-023","section":"Theme 1","page":11,"en":"at lunchtime","de":"mittags, zur Mittagszeit"},{"id":"u01-024","section":"Theme 2","page":12,"en":"(to) join","de":"mitmachen (bei); (einem Klub) beitreten","ex":"This year I'd like to join the science club."},{"id":"u01-025","section":"Theme 2","page":12,"en":"I'd like to (= I would like to) join","de":"ich würde / möchte gern mitmachen","ex":"I'd like to ◄► I wouldn't like to","enA":["I'd like to join","I would like to join"],"deA":["ich würde gern mitmachen","ich möchte gern mitmachen","ich würde gerne mitmachen","ich möchte gerne mitmachen"]},{"id":"u01-026","section":"Theme 2","page":12,"en":"interesting","de":"interessant","ex":"This book is great. It's very interesting."},{"id":"u01-027","section":"Theme 2","page":12,"en":"also","de":"auch","ex":"I like coffee and I like tea too. = I like coffee and I also like tea."},{"id":"u01-028","section":"Theme 2","page":12,"en":"adventure","de":"Abenteuer"},{"id":"u01-029","section":"Theme 2","page":12,"en":"sports hall","de":"Sporthalle"},{"id":"u01-030","section":"Theme 2","page":12,"en":"(to) act","de":"Theater spielen; schauspielern"},{"id":"u01-031","section":"Theme 2","page":12,"en":"(to) learn","de":"lernen","ex":"Bands are cool. I'd like to learn to play the guitar!"},{"id":"u01-032","section":"Theme 2","page":13,"en":"Which club?","de":"Welcher Klub?","ex":"Which club would you like to join?"},{"id":"u01-033","section":"Theme 2","page":13,"en":"dream","de":"Traum","ex":"your dream holiday = dein Traum-Urlaub"},{"id":"u01-034","section":"Theme 2","page":13,"en":"more","de":"mehr, weitere","ex":"Can we go now? – No, I need some more time, please."},{"id":"u01-035","section":"Theme 2","page":13,"en":"table tennis","de":"Tischtennis"},{"id":"u01-036","section":"Theme 2","page":13,"en":"(to) put in, simple past: put","de":"einsetzen","ex":"Look at the text and put in the right words, please."},{"id":"u01-037","section":"Story","page":14,"en":"sad","de":"traurig","ex":"happy ◄► sad"},{"id":"u01-038","section":"Story","page":14,"en":"into the classroom","de":"ins Klassenzimmer (hinein)"},{"id":"u01-039","section":"Story","page":14,"en":"(to) sit: he sat","de":"er saß; er setzte sich (hin)","enA":["he sat"]},{"id":"u01-040","section":"Story","page":14,"en":"(to) feel: she felt sad","de":"sie fühlte sich traurig","enA":["she felt sad"]},{"id":"u01-041","section":"Story","page":14,"en":"lonely","de":"einsam","ex":"lonely = einsam – alone = allein"},{"id":"u01-042","section":"Story","page":14,"en":"(to) wait (for)","de":"warten (auf)","ex":"She waited for Luca, but he didn't come."},{"id":"u01-043","section":"Story","page":14,"en":"(to) think of/about, simple past: thought","de":"denken an","ex":"I feel happy when I think about my holiday in Spain."},{"id":"u01-044","section":"Story","page":14,"en":"the next day","de":"am nächsten Tag","ex":"last week – this week – next week"},{"id":"u01-045","section":"Story","page":14,"en":"(to) look","de":"aussehen","ex":"1. schauen: Look, there's Mia! 2. aussehen: She looks very sad."},{"id":"u01-046","section":"Story","page":14,"en":"eye","de":"Auge"},{"id":"u01-047","section":"Story","page":14,"en":"(to) be/feel sorry for sb.","de":"Mitleid mit jm. haben","ex":"Tom has lots of problems. I really feel sorry for him."},{"id":"u01-048","section":"Story","page":15,"en":"(to) cry","de":"weinen","ex":"The baby cried a lot. – He's crying."},{"id":"u01-049","section":"Story","page":15,"en":"(to) die","de":"sterben","ex":"She died last year."},{"id":"u01-050","section":"Story","page":15,"en":"that's why","de":"deswegen","ex":"Ellie was alone. That's why she felt lonely."},{"id":"u01-051","section":"Story","page":15,"en":"(to) understand, simple past: understood","de":"verstehen"},{"id":"u01-052","section":"Story","page":15,"en":"just like Berry","de":"genau wie Berry","ex":"You look just like your father."},{"id":"u01-053","section":"Story","page":15,"en":"better","de":"besser","ex":"good – better – best"},{"id":"u01-054","section":"Focus on language","page":16,"en":"aunt","de":"Tante","ex":"Your mother's or father's sister is your aunt."},{"id":"u01-055","section":"Focus on language","page":16,"en":"(to) meet sb.","de":"jn. abholen","ex":"I'll meet you at the airport. = Ich hole dich vom Flughafen ab."},{"id":"u01-056","section":"Focus on language","page":16,"en":"diner (AE)","de":"Imbissstube, Lokal"},{"id":"u01-057","section":"Focus on language","page":16,"en":"veggie (= vegetarian)","de":"vegetarisch; Vegetarier/in"},{"id":"u01-058","section":"Focus on language","page":17,"en":"(to) make friends, simple past: made","de":"Freunde finden","ex":"I made a new friend. (= Ich fand einen neuen Freund/eine neue Freundin.)"},{"id":"u01-059","section":"Focus on language","page":17,"en":"perhaps","de":"vielleicht","ex":"I'm not sure, but perhaps I can help you."},{"id":"u01-060","section":"Focus on language","page":18,"en":"jealous (of)","de":"eifersüchtig (auf); neidisch (auf)","ex":"She is jealous of her baby brother because she thinks her parents love him more."},{"id":"u01-061","section":"Focus on language","page":18,"en":"at first","de":"zuerst, am Anfang","ex":"At first I didn't really like Jill, but now she's my best friend."},{"id":"u01-062","section":"Focus on language","page":19,"en":"smile; (to) smile","de":"lächeln; (das) Lächeln","ex":"(to) smile at sb. = jn. anlächeln"},{"id":"u01-063","section":"Focus on language","page":19,"en":"player","de":"Spieler/in"},{"id":"u01-064","section":"Focus on language","page":21,"en":"(to) win, simple past: won","de":"gewinnen"},{"id":"u01-065","section":"Focus on language","page":22,"en":"rule","de":"Regel, Vorschrift"},{"id":"u01-066","section":"Focus on language","page":22,"en":"(to) wear, simple past: wore","de":"tragen, anhaben","deHint":"Kleidung","ex":"At some British schools students must wear a uniform."},{"id":"u01-067","section":"Focus on language","page":22,"en":"mustn't do","de":"nicht tun dürfen","ex":"You mustn't wear trainers at school.","enA":["mustn't do","must not do"]},{"id":"u01-068","section":"Focus on language","page":22,"en":"skirt","de":"Rock"},{"id":"u01-069","section":"Focus on language","page":22,"en":"etc.","de":"usw. (und so weiter)","enHint":"aus dem Lateinischen","deA":["usw","usw.","und so weiter"]},{"id":"u01-070","section":"Focus on language","page":23,"en":"Oh dear!","de":"Oje!"},{"id":"u01-071","section":"Focus on language","page":23,"en":"surprised","de":"überrascht"}]}];
+const KEY = "vokabeltrainer-englisch-v1";
+const SECTION_COLORS = {"Unit 1": "#f39200", "Theme 1": "#f39200", "Theme 2": "#f39200", "Story": "#f39200", "Focus on language": "#2a8fd6"};
+const INTERVALS = [2, 4, 7, 14, 30];   // Tage bis zur nächsten Wiederholung je Stufe (falsch = morgen)
+
+let mem = null;
+function store(v) { try { if (v === undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY, v); } catch (e) { if (v === undefined) return mem; mem = v; } }
+function fresh() { return { units: [], marker: null, cards: {}, days: {}, tests: [], tstat: {}, pkgVersion: 0, settings: { perDay: 10, oldPerDay: 10, updateUrl: "" } }; }
+let S;
+try { S = Object.assign(fresh(), JSON.parse(store() || "null") || {}); } catch (e) { S = fresh(); }
+if (!S.units.length) S.units = JSON.parse(JSON.stringify(BUILTIN));
+else for (const u of BUILTIN) if (!S.units.some(x => x.unit === u.unit)) S.units.push(JSON.parse(JSON.stringify(u)));
+function save() { store(JSON.stringify(S)); }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); };
+const deDate = s => { const [y, m, d] = s.split("-"); return `${d}.${m}.${y}`; };
+const isPhone = () => matchMedia("(pointer:coarse)").matches && innerWidth < 900;
+
+function entries() {
+  const out = [];
+  [...S.units].sort((a, b) => a.unit - b.unit).forEach(u => u.entries.forEach(e => out.push(Object.assign({}, e, {unit: u.unit, unitTitle: u.title}))));
+  return out;
+}
+function pool() {
+  const all = entries();
+  const i = S.marker ? all.findIndex(e => e.id === S.marker) : -1;
+  return i < 0 ? all : all.slice(0, i + 1);
+}
+function curUnit() { const p = pool(); return p.length ? p[p.length - 1].unit : 1; }
+function card(id) { return S.cards[id] || (S.cards[id] = {box: 0, due: null, seen: false, lastDir: null, right: 0, wrong: 0, last: null}); }
+const byId = id => entries().find(e => e.id === id);
+const secName = e => /^unit\s*\d+$/i.test(e.section) ? "Einstieg" : e.section;   // Anfangsteil der Unit ohne eigene Überschrift
+
+// ===================================================================== Antworten prüfen
+function norm(s, lang) {
+  s = String(s).toLowerCase().replace(/[’‘´`]/g, "'").replace(/ß/g, "ss").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue");
+  s = s.replace(/[.!?"„“”«»…◄►=,;:]/g, " ").replace(/[-–—]/g, " ");
+  s = s.replace(/\b(sb|sth|jn|jm|jdn|jdm|etw)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (lang === "en") { s = s.replace(/^(to|the|a|an) /, ""); s = s.replace(/^(to|the) /, ""); }
+  else s = s.replace(/^(der|die|das|den|dem|des|ein|eine|einen) /, "");
+  return s.trim();
+}
+function slashVariants(x) {
+  const m = x.match(/(\S+)\/(\S+)/);
+  if (!m) return [x];
+  const [all, a, b] = m;
+  return b.length <= 3 && /^[a-zäöü]+$/.test(b) ? [x.replace(all, a), x.replace(all, a + b)] : [x.replace(all, a), x.replace(all, b)];
+}
+function variants(text, explicit, lang) {
+  const out = new Set();
+  const add = s => { const n = norm(s, lang); if (n) out.add(n); };
+  if (explicit && explicit.length) { explicit.forEach(add); add(text); return out; }
+  add(text);
+  let t = text.replace(/,?\s*simple past:\s*[^;,]*/gi, "");
+  t = t.replace(/\(=\s*([^)]*)\)/g, (m, a) => { add(a); return " "; });
+  for (const part of t.split(/[;,:]/)) {
+    const p = part.trim(); if (!p) continue;
+    for (const x of new Set([p.replace(/\([^)]*\)/g, " "), p.replace(/[()]/g, "")])) slashVariants(x).forEach(add);
+  }
+  add(t);
+  return out;
+}
+function lev(a, b) {
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function check(e, dir, answer) {
+  const lang = dir === "e2d" ? "de" : "en";
+  const acc = dir === "e2d" ? variants(e.de, e.deA, "de") : variants(e.en, e.enA, "en");
+  const a = norm(answer, lang);
+  if (!a) return {ok: false, near: false};
+  if (acc.has(a)) return {ok: true};
+  for (const v of acc) { const lim = v.length >= 10 ? 2 : v.length >= 5 ? 1 : 0; if (lim && lev(a, v) <= lim) return {ok: false, near: true}; }
+  return {ok: false, near: false};
+}
+const promptOf = (e, dir) => dir === "e2d" ? e.en : e.de;
+const solutionOf = (e, dir) => dir === "e2d" ? e.de : e.en;
+const hintOf = (e, dir) => dir === "e2d" ? e.enHint : e.deHint;
+
+// ===================================================================== Tagesplan
+function buildPlan(date) {
+  const N = S.settings.perDay, N2 = S.settings.oldPerDay;
+  const p = pool(), cu = curUnit();
+  const cur = p.filter(e => e.unit === cu), old = p.filter(e => e.unit < cu);
+  const isDue = e => { const c = card(e.id); return c.seen && c.due && c.due <= date; };
+  const byDue = (a, b) => (card(a.id).due || "").localeCompare(card(b.id).due || "") || card(a.id).box - card(b.id).box;
+  const byOld = (a, b) => (card(a.id).last || "").localeCompare(card(b.id).last || "") || card(a.id).box - card(b.id).box;
+  const isWrong = e => isDue(e) && card(e.id).box === 0;          // gestern (oder früher) falsch
+  const fill = (arr, list, n) => { for (const e of list) { if (arr.length >= n) break; if (!arr.includes(e)) arr.push(e); } };
+  // aktuelle Unit: 1. falsche, 2. neue (Buchreihenfolge), 3. fällige Wiederholungen, 4. am längsten nicht geübte
+  const A = [], unseen = cur.filter(e => !card(e.id).seen);
+  fill(A, cur.filter(isWrong).sort(byDue), N);
+  fill(A, unseen, N);
+  fill(A, cur.filter(isDue).sort(byDue), N);
+  fill(A, cur.filter(e => card(e.id).seen).sort(byOld), N);
+  // frühere Units: falsche immer; weitere erst, wenn alle neuen Vokabeln eingeführt sind
+  const B = [];
+  fill(B, old.filter(isWrong).sort(byDue), N2);
+  if (unseen.length === 0) { fill(B, old.filter(isDue).sort(byDue), N2); fill(B, [...old].sort(byOld), N2); }
+  const dirFor = e => { const c = card(e.id); return !c.seen ? "e2d" : c.lastDir === "e2d" ? "d2e" : "e2d"; };
+  return {date, marker: S.marker, items: [...A.map(e => ({id: e.id, grp: "cur", dir: dirFor(e)})), ...B.map(e => ({id: e.id, grp: "old", dir: dirFor(e)}))], first: {}, done: [], queue: null};
+}
+function todayPlan() {
+  const d = today();
+  let P = S.days[d];
+  const started = P && Object.keys(P.first).length;
+  if (!P || (!started && (P.marker !== S.marker || P.items.some(i => !byId(i.id))))) { P = S.days[d] = buildPlan(d); save(); }
+  if (!P.queue) P.queue = P.items.filter(i => !P.done.includes(i.id)).map(i => i.id);
+  // alte Tagespläne aufräumen (nur 60 Tage behalten)
+  for (const k of Object.keys(S.days)) if (k < addDays(d, -60)) delete S.days[k];
+  return P;
+}
+function schedule(id, dir, ok) {
+  const c = card(id), d = today();
+  const snap = JSON.stringify(c);
+  c.seen = true; c.last = d; c.lastDir = dir;
+  if (ok) { c.right++; c.box = Math.min(c.box + 1, INTERVALS.length); c.due = addDays(d, INTERVALS[c.box - 1]); }
+  else { c.wrong++; c.box = 0; c.due = addDays(d, 1); }
+  return snap;
+}
+
+// ===================================================================== Sprache
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recActive = null;
+function listen(lang, btn, onText) {
+  if (!Rec) { toast("Spracheingabe wird von diesem Browser nicht unterstützt. Bitte Chrome oder Edge verwenden."); return; }
+  if (recActive) { recActive.stop(); return; }
+  const r = new Rec(); recActive = r;
+  r.lang = lang === "en" ? "en-GB" : "de-DE"; r.maxAlternatives = 5; r.interimResults = false;
+  btn.classList.add("rec");
+  r.onresult = ev => { const alts = [...ev.results[0]].map(x => x.transcript); onText(alts); };
+  r.onerror = ev => toast(ev.error === "not-allowed" ? "Mikrofon nicht erlaubt. Bitte im Browser freigeben." : "Nicht verstanden – bitte noch einmal.");
+  r.onend = () => { btn.classList.remove("rec"); recActive = null; };
+  try { r.start(); } catch (e) { btn.classList.remove("rec"); recActive = null; }
+}
+function speak(text) {
+  try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, "")); u.lang = "en-GB"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+
+// ===================================================================== UI-Helfer
+let toastT;
+function toast(msg) { let t = $(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.append(t); } t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3500); }
+function ask(text) {
+  return new Promise(res => { const d = $("#dlg"); $("#dlgText").textContent = text; d.showModal();
+    $("#dlgYes").onclick = () => { d.close(); res(true); }; $("#dlgNo").onclick = () => { d.close(); res(false); }; });
+}
+function download(name, obj) {
+  const txt = JSON.stringify(obj, null, 1);
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type: "application/json"})); a.download = name; document.body.append(a); a.click(); a.remove(); }
+  catch (e) {}
+  return txt;
+}
+function readFile(input, cb) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { try { cb(JSON.parse(r.result)); } catch (e) { toast("Die Datei konnte nicht gelesen werden."); } input.value = ""; }; r.readAsText(f);
+}
+function unitPill() { const u = S.units.find(x => x.unit === curUnit()); $("#unitPill").textContent = `Unit ${curUnit()}${u ? ": " + u.title : ""}`; }
+
+// ===================================================================== Reiter
+let TAB = "today";
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
+function show(t) {
+  TAB = t;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + t);
+  ({today: renderToday, test: renderTest, list: renderList, data: renderData})[t]();
+  unitPill();
+}
+
+// ===================================================================== Heute
+let inSession = false, current = null, answered = null;
+function renderToday() {
+  const P = todayPlan(), el = $("#tab-today");
+  const base = P.items.filter(i => i.grp !== "extra");
+  const total = base.length, done = base.filter(i => P.done.includes(i.id)).length;
+  const nCur = base.filter(i => i.grp === "cur").length, nOld = total - nCur;
+  const firstOk = Object.values(P.first).filter(Boolean).length, firstBad = Object.values(P.first).filter(v => !v).length;
+  if (inSession && P.queue.length) return renderQuiz(P);
+  inSession = false;
+  const fin = total && done === total && !P.queue.length;
+  el.innerHTML = `
+    <h2>${fin ? "Geschafft für heute!" : "Deine Vokabeln für heute"}</h2>
+    <p class="muted">${deDate(P.date)}</p>
+    <div class="stats">
+      <div class="stat"><b>${nCur}</b>aus Unit ${curUnit()}</div>
+      <div class="stat"><b>${nOld}</b>aus früheren Units</div>
+      <div class="stat"><b>${done}/${total}</b>erledigt</div>
+      ${fin ? `<div class="stat"><b>${firstOk}</b>gleich beim ersten Mal richtig</div>` : ""}
+    </div>
+    <div class="bar"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
+    ${!total ? `<div class="card"><p>Heute steht nichts an. Lege unter <b>Vokabeln</b> fest, bis zu welcher Vokabel ihr im Unterricht seid.</p></div>` :
+      fin ? `<div class="card"><p>Super! ${firstBad ? `<b>${firstBad}</b> Vokabel${firstBad > 1 ? "n kommen" : " kommt"} morgen noch einmal dran.` : "Alles beim ersten Versuch richtig."}</p>
+             <div class="row"><button class="b sec" id="extra">Freiwillig weiterüben</button></div></div>` :
+      `<div class="row"><button class="b" id="start">${done ? "Weiter üben" : "Los geht's"}</button></div>
+       <p class="muted" style="margin-top:10px">Falsche Vokabeln kommen so lange wieder, bis sie sitzen. Antworten kannst du tippen oder ins Mikrofon sprechen.</p>`}
+    <h3>Dein Stand in Unit ${curUnit()}</h3>${progressTable()}`;
+  const s = $("#start"); if (s) s.onclick = () => { inSession = true; renderToday(); };
+  const x = $("#extra"); if (x) x.onclick = () => { // freie Zusatzrunde aus der aktuellen Unit, zählt nicht für den Plan
+    const cur = pool().filter(e => e.unit === curUnit()).sort(() => Math.random() - .5).slice(0, 10);
+    P.items.push(...cur.map(e => ({id: e.id + "#x" + Date.now(), real: e.id, grp: "extra", dir: Math.random() < .5 ? "e2d" : "d2e"})));
+    P.queue = P.items.filter(i => i.grp === "extra" && !P.done.includes(i.id)).map(i => i.id); inSession = true; save(); renderToday(); };
+}
+function progressTable() {
+  const cur = pool().filter(e => e.unit === curUnit());
+  const secs = [...new Set(cur.map(e => e.section))];
+  return `<div class="card" style="padding:6px 14px"><table><thead><tr><th>Abschnitt</th><th class="r">neu</th><th class="r">im Lernen</th><th class="r">sicher</th></tr></thead><tbody>${secs.map(s => {
+    const es = cur.filter(e => e.section === s), c = es.map(e => card(e.id));
+    return `<tr><td>${esc(secName({section: s}))}</td><td class="r">${c.filter(x => !x.seen).length}</td><td class="r">${c.filter(x => x.seen && x.box < 3).length}</td><td class="r">${c.filter(x => x.box >= 3).length}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+function itemOf(P, qid) { const it = P.items.find(i => i.id === qid); return {it, e: byId(it.real || it.id)}; }
+function renderQuiz(P) {
+  const el = $("#tab-today");
+  const qid = P.queue[0], {it, e} = itemOf(P, qid);
+  current = {P, qid, it, e}; answered = null;
+  const total = P.items.filter(i => (it.grp === "extra") === (i.grp === "extra")).length;
+  const done = P.items.filter(i => (it.grp === "extra") === (i.grp === "extra") && P.done.includes(i.id)).length;
+  const lang = it.dir === "e2d" ? "de" : "en";
+  el.innerHTML = `
+    <div class="row" style="justify-content:space-between"><span class="muted">${done} von ${total} geschafft${P.queue.length > total - done ? " · Wiederholungen" : ""}</span><button class="mini" id="pause">Pause</button></div>
+    <div class="bar"><i style="width:${done / total * 100}%"></i></div>
+    <div class="card quiz">
+      <div class="badges"><span class="badge o">Unit ${e.unit}</span><span class="badge">${esc(secName(e))}</span><span class="badge">S. ${e.page}</span>${it.grp === "old" ? '<span class="badge old">Wiederholung</span>' : ""}</div>
+      <div class="muted">${it.dir === "e2d" ? "Englisch → Deutsch" : "Deutsch → Englisch"}</div>
+      <div class="prompt" lang="${it.dir === "e2d" ? "en" : "de"}">${esc(promptOf(e, it.dir))}</div>
+      <div class="hint">${hintOf(e, it.dir) ? esc(hintOf(e, it.dir)) : "&nbsp;"}</div>
+      ${it.dir === "e2d" ? `<button class="mini" id="say">${SPK.replace("<svg", '<svg width="16" height="16" style="vertical-align:-3px"')} vorlesen</button>` : ""}
+      <form class="answer" id="af" autocomplete="off">
+        <input type="text" id="ans" lang="${lang}" placeholder="${lang === "de" ? "Deutsche Bedeutung" : "English word"}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Deine Antwort">
+        <button type="button" class="b ic" id="mic" aria-label="Antwort sprechen">${MIC}</button>
+        <button class="b" id="chk">Prüfen</button>
+      </form>
+      <div id="fb"></div>
+    </div>`;
+  $("#pause").onclick = () => { inSession = false; renderToday(); };
+  const say = $("#say"); if (say) say.onclick = () => speak(e.en);
+  $("#ans").focus();
+  $("#af").onsubmit = ev => { ev.preventDefault(); if (answered) next(); else evaluate($("#ans").value); };
+  $("#mic").onclick = () => listen(lang, $("#mic"), alts => {
+    const hit = alts.find(a => check(e, it.dir, a).ok) || alts[0];
+    $("#ans").value = hit; evaluate(hit);
+  });
+}
+function evaluate(val) {
+  const {P, qid, it, e} = current;
+  if (!val.trim()) { $("#ans").focus(); return; }
+  const r = check(e, it.dir, val);
+  const real = it.real || it.id;
+  let snap = null;
+  if (it.grp !== "extra" && P.first[qid] === undefined) { P.first[qid] = r.ok; snap = schedule(real, it.dir, r.ok); }
+  answered = {ok: r.ok, snap};
+  if (r.ok) { P.done.push(qid); P.queue.shift(); }
+  else { P.queue.shift(); P.queue.splice(Math.min(3, P.queue.length), 0, qid); }
+  save();
+  const sol = solutionOf(e, it.dir);
+  $("#fb").innerHTML = `<div class="fb ${r.ok ? "ok" : "bad"}">
+    <b class="t">${r.ok ? "Richtig!" : r.near ? "Fast – kleiner Schreibfehler" : "Leider falsch"}</b>
+    ${r.ok ? "" : `<div>Richtig ist:</div>`}<div class="sol">${esc(sol)}</div>
+    ${e.ex ? `<div class="ex" lang="en">${esc(e.ex)}</div>` : ""}
+    ${r.ok ? "" : `<div class="muted" style="margin-top:6px">Diese Vokabel kommt gleich noch einmal.</div>`}</div>
+    <div class="qbtns">${r.ok ? "" : `<button class="b sec" id="override">Ich hatte recht</button>`}<button class="b sec" id="spk">${SPK} Englisch anhören</button><button class="b" id="nx">Weiter</button></div>`;
+  $("#ans").readOnly = true; $("#chk").hidden = true; $("#mic").hidden = true;
+  $("#nx").onclick = next; $("#nx").focus();
+  $("#spk").onclick = () => speak(e.en);
+  const ov = $("#override"); if (ov) ov.onclick = () => {
+    // Antwort doch als richtig werten (Synonym, Tippfehler)
+    const i = P.queue.indexOf(qid); if (i >= 0) P.queue.splice(i, 1);
+    P.done.push(qid);
+    if (answered.snap && it.grp !== "extra") { S.cards[real] = JSON.parse(answered.snap); P.first[qid] = true; schedule(real, it.dir, true); }
+    save(); next();
+  };
+}
+function next() { if (!current.P.queue.length) inSession = false; renderToday(); }
+
+// ===================================================================== Vokabeltest
+let TEST = null;
+function weightedPick(list, n, w) {
+  const items = list.map(e => ({e, w: Math.max(w(e), 0.0001)})), out = [];
+  while (out.length < n && items.length) {
+    let r = Math.random() * items.reduce((s, x) => s + x.w, 0), i = 0;
+    for (; i < items.length - 1; i++) { r -= items[i].w; if (r <= 0) break; }
+    out.push(items.splice(i, 1)[0].e);
+  }
+  return out;
+}
+function makeTest(unit, n) {
+  const list = pool().filter(e => e.unit === unit);
+  n = Math.min(n, list.length);
+  const lastIdx = S.tests.length - 1;
+  const pick = weightedPick(list, n, e => {
+    const t = S.tstat[e.id] || {count: 0, last: -9, wrong: 0};
+    return 1 / (1 + t.count) ** 1.5 * (t.last >= lastIdx - 1 && lastIdx >= 0 ? 0.25 : 1) * (1 + 0.6 * t.wrong);
+  }).sort(() => Math.random() - .5);
+  const want = Math.floor(n / 2);   // Hälfte Deutsch → Englisch
+  const pref = e => (S.tstat[e.id] || {}).lastDir;
+  const order = [...pick.filter(e => pref(e) === "e2d"), ...pick.filter(e => !pref(e)), ...pick.filter(e => pref(e) === "d2e")];
+  const d2e = new Set(order.slice(0, want).map(e => e.id));
+  const items = pick.map(e => ({id: e.id, dir: d2e.has(e.id) ? "d2e" : "e2d"}));
+  items.sort((a, b) => a.dir.localeCompare(b.dir) === 0 ? 0 : a.dir === "e2d" ? -1 : 1);
+  const t = {no: S.tests.length + 1, date: today(), unit, n, items, result: null};
+  S.tests.push(t);
+  for (const it of items) { const s = S.tstat[it.id] || (S.tstat[it.id] = {count: 0, last: -9, wrong: 0}); s.count++; s.last = S.tests.length - 1; s.lastDir = it.dir; }
+  save();
+  return t;
+}
+function renderTest() {
+  const el = $("#tab-test");
+  const units = [...new Set(pool().map(e => e.unit))].sort((a, b) => b - a);
+  if (TEST && TEST.mode === "solve") return renderSolve();
+  el.innerHTML = `
+    <h2>Vokabeltest</h2>
+    <div class="card">
+      <div class="row">
+        <label class="grow">Unit<br><select id="tu">${units.map(u => `<option value="${u}">Unit ${u}${(S.units.find(x => x.unit === u) || {}).title ? ": " + esc(S.units.find(x => x.unit === u).title) : ""}</option>`).join("")}</select></label>
+        <label class="grow">Anzahl Vokabeln<br><select id="tn">${[10, 15, 20, 25, 30].map(n => `<option>${n}</option>`).join("")}</select></label>
+      </div>
+      <p class="muted" style="margin-top:10px">Je zur Hälfte Englisch → Deutsch und Deutsch → Englisch. Vokabeln aus früheren Tests kommen seltener, falsch beantwortete häufiger.</p>
+      <div class="row"><button class="b" id="mk">Test erstellen</button></div>
+    </div>
+    <div id="tout"></div>
+    <h3>Bisherige Tests</h3>${testHistory()}`;
+  $("#mk").onclick = () => {
+    const t = makeTest(+$("#tu").value, +$("#tn").value);
+    TEST = {t, mode: "view"}; showTest();
+  };
+  if (TEST) showTest();
+}
+function showTest() {
+  const t = TEST.t;
+  $("#tout").innerHTML = `<div class="card" style="margin-top:14px">
+    <h3 style="margin-top:0">Test Nr. ${t.no} · Unit ${t.unit} · ${t.items.length} Vokabeln</h3>
+    <ol>${t.items.map(it => { const e = byId(it.id); return `<li>${esc(promptOf(e, it.dir))} <span class="muted">(${it.dir === "e2d" ? "E → D" : "D → E"})</span></li>`; }).join("")}</ol>
+    <div class="row">${isPhone() ? "" : `<button class="b sec" id="pr">Drucken (mit Lösungsblatt)</button>`}<button class="b" id="sv">Am Bildschirm lösen</button></div></div>`;
+  const pr = $("#pr"); if (pr) pr.onclick = () => printTest(t);
+  $("#sv").onclick = () => { TEST.mode = "solve"; renderTest(); };
+}
+function printTest(t) {
+  const u = S.units.find(x => x.unit === t.unit) || {};
+  const part = (dir, sol) => {
+    const its = t.items.map((it, i) => ({...it, i: i + 1})).filter(it => it.dir === dir);
+    if (!its.length) return "";
+    return `<h2>${dir === "e2d" ? "Englisch → Deutsch" : "Deutsch → Englisch"}</h2><table>${its.map(it => { const e = byId(it.id);
+      return `<tr><td style="width:8mm">${it.i}.</td><td class="l">${esc(promptOf(e, dir))}</td><td>${sol ? esc(solutionOf(e, dir)) : ""}</td></tr>`; }).join("")}</table>`;
+  };
+  const head = sol => `<h1>Vokabeltest Englisch – Unit ${t.unit}${u.title ? ": " + esc(u.title) : ""}${sol ? " – Lösung" : ""}</h1>
+    <div class="meta"><span>Name:</span><span>Datum: ${sol ? deDate(t.date) : ""}</span><span>Punkte: &nbsp;&nbsp;&nbsp; / ${t.items.length}</span></div>`;
+  $("#printArea").innerHTML = `<div class="pg">${head(false)}${part("e2d", false)}${part("d2e", false)}</div><div class="pg">${head(true)}${part("e2d", true)}${part("d2e", true)}</div>`;
+  try { window.print(); } catch (e) { toast("Drucken ist hier nicht möglich."); }
+}
+function renderSolve() {
+  const t = TEST.t, el = $("#tab-test");
+  el.innerHTML = `<h2>Test Nr. ${t.no} · Unit ${t.unit}</h2>
+    <p class="muted">Trage die Übersetzungen ein und klicke dann auf „Auswerten“.</p>
+    <div class="card">${t.items.map((it, i) => { const e = byId(it.id);
+      return `<div class="testitem" id="ti${i}"><span class="n">${i + 1}.</span><span><span class="muted" style="font-size:13px">${it.dir === "e2d" ? "E → D" : "D → E"}</span><br><b lang="${it.dir === "e2d" ? "en" : "de"}">${esc(promptOf(e, it.dir))}</b></span>
+        <input type="text" id="ta${i}" autocomplete="off" autocapitalize="off" spellcheck="false" lang="${it.dir === "e2d" ? "de" : "en"}" aria-label="Antwort ${i + 1}"></div>`; }).join("")}
+      <div id="tres"></div>
+      <div class="row" style="margin-top:14px"><button class="b" id="ev">Auswerten</button><button class="b sec" id="bk">Zurück</button></div></div>`;
+  $("#bk").onclick = () => { TEST.mode = "view"; renderTest(); };
+  $("#ev").onclick = () => {
+    let ok = 0; const wrong = [];
+    t.items.forEach((it, i) => {
+      const e = byId(it.id), r = check(e, it.dir, $("#ta" + i).value), row = $("#ti" + i);
+      row.classList.remove("ok", "bad"); row.querySelector(".corr")?.remove();
+      row.classList.add(r.ok ? "ok" : "bad"); $("#ta" + i).readOnly = true;
+      if (r.ok) ok++; else { wrong.push(it.id); row.insertAdjacentHTML("beforeend", `<div class="corr">Richtig: ${esc(solutionOf(e, it.dir))}</div>`); }
+    });
+    if (!t.result) { // falsche Testvokabeln kommen morgen im Training wieder
+      t.result = {ok, of: t.items.length};
+      for (const id of wrong) { const c = card(id); c.seen = true; c.box = 0; c.due = addDays(today(), 1); (S.tstat[id] = S.tstat[id] || {count: 0, last: -9, wrong: 0}).wrong++; }
+      save();
+    }
+    const pct = Math.round(ok / t.items.length * 100);
+    $("#tres").innerHTML = `<div class="fb ${pct >= 50 ? "ok" : "bad"}" style="max-width:none"><b class="t">${ok} von ${t.items.length} richtig (${pct} %)</b>${wrong.length ? "Die falschen Vokabeln kommen morgen im täglichen Training noch einmal dran." : "Perfekt – alles richtig!"}</div>`;
+    $("#ev").disabled = true;
+  };
+}
+function testHistory() {
+  if (!S.tests.length) return `<p class="muted">Noch keine Tests erstellt.</p>`;
+  return `<div class="card" style="padding:6px 14px"><table><thead><tr><th>Nr.</th><th>Datum</th><th>Unit</th><th class="r">Vokabeln</th><th class="r">Ergebnis</th></tr></thead><tbody>${[...S.tests].reverse().slice(0, 15).map(t =>
+    `<tr><td>${t.no}</td><td>${deDate(t.date)}</td><td>${t.unit}</td><td class="r">${t.items.length}</td><td class="r">${t.result ? `${t.result.ok}/${t.result.of}` : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+// ===================================================================== Vokabelliste + Lernstand
+function renderList() {
+  const el = $("#tab-list"), all = entries();
+  const mi = S.marker ? all.findIndex(e => e.id === S.marker) : all.length - 1;
+  el.innerHTML = `<h2>Vokabeln</h2>
+    <p>Lege fest, bis zu welcher Vokabel ihr im Unterricht gekommen seid: <b>„bis hier“</b> bei der letzten neuen Vokabel antippen. Nur Vokabeln bis zu dieser Markierung werden abgefragt.</p>
+    <input type="text" id="q" placeholder="Suchen (englisch oder deutsch) …" aria-label="Vokabeln durchsuchen">
+    <div id="vl"></div>`;
+  const draw = () => {
+    const q = $("#q").value.trim().toLowerCase();
+    let html = "", lastU = null, lastS = null;
+    all.forEach((e, i) => {
+      if (q && !(e.en + " " + e.de).toLowerCase().includes(q)) return;
+      if (e.unit !== lastU) { html += (lastU !== null ? "</tbody></table></div>" : "") + `<h3>Unit ${e.unit}: ${esc(e.unitTitle)}</h3><div class="card" style="padding:4px 12px"><table><thead><tr><th>Englisch</th><th>Deutsch</th><th class="r hide-s">S.</th><th>Stand</th><th></th></tr></thead><tbody>`; lastU = e.unit; lastS = null; }
+      if (e.section !== lastS) { html += `<tr><td colspan="5"><div class="sec-h"><span class="dot" style="background:${SECTION_COLORS[e.section] || "#f39200"}"></span>${esc(secName(e))}</div></td></tr>`; lastS = e.section; }
+      const c = card(e.id);
+      const st = i > mi ? `<span class="st n">noch nicht dran</span>` : !c.seen ? `<span class="st n">neu</span>` : c.box === 0 ? `<span class="st w">falsch</span>` : c.box >= 3 ? `<span class="st k">sicher</span>` : `<span class="st l">im Lernen</span>`;
+      html += `<tr class="${i === mi ? "marker" : i > mi ? "later" : ""}"><td lang="en"><b>${esc(e.en)}</b></td><td>${esc(e.de)}</td><td class="r hide-s">${e.page}</td><td>${st}</td><td><button class="mini" data-m="${e.id}">${i === mi ? "★ bis hier" : "bis hier"}</button></td></tr>`;
+    });
+    $("#vl").innerHTML = html + (lastU !== null ? "</tbody></table></div>" : `<p class="muted">Keine Treffer.</p>`);
+    $("#vl").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.marker = b.dataset.m; save(); toast("Lernstand gesetzt: " + byId(b.dataset.m).en); renderList(); unitPill(); });
+  };
+  $("#q").oninput = draw; draw();
+}
+
+// ===================================================================== Daten & Updates
+function applyUnits(list) {
+  let n = 0;
+  for (const u of list) {
+    if (!u || typeof u.unit !== "number" || !Array.isArray(u.entries)) continue;
+    const ok = u.entries.filter(e => e && e.id && e.en && e.de);
+    const i = S.units.findIndex(x => x.unit === u.unit);
+    const clean = {unit: u.unit, title: String(u.title || ""), entries: ok.map(e => ({id: String(e.id), section: String(e.section || "Unit " + u.unit), page: +e.page || 0, en: String(e.en), de: String(e.de), ex: e.ex ? String(e.ex) : undefined, enA: e.enA, deA: e.deA, enHint: e.enHint, deHint: e.deHint}))};
+    if (i >= 0) S.units[i] = clean; else S.units.push(clean);
+    n += ok.length;
+  }
+  return n;
+}
+function applyPackage(d, silent) {
+  if (d && d.type === "vokabel-update") {
+    if (silent && d.version <= S.pkgVersion) return false;
+    const n = applyUnits(d.units || []);
+    if (d.marker) S.marker = d.marker;
+    S.pkgVersion = Math.max(S.pkgVersion, d.version || 0);
+    save(); toast(`Update eingespielt: ${n} Vokabeln, Lernstand bis „${(byId(S.marker) || {}).en || "?"}“.`); return true;
+  }
+  if (d && d.type === "fortschritt") { Object.assign(S, d.state); save(); toast("Lernstand übernommen."); return true; }
+  const list = Array.isArray(d) ? d : [d];
+  const n = applyUnits(list);
+  if (n) { save(); toast(`${n} Vokabeln importiert.`); return true; }
+  toast("Unbekanntes Dateiformat."); return false;
+}
+function renderData() {
+  const el = $("#tab-data");
+  el.innerHTML = `<h2>Daten &amp; Updates</h2>
+    <div class="card"><h3 style="margin-top:0">Neue Vokabeln einspielen</h3>
+      <p>Neue Schulbuchseiten scannen und an Claude schicken. Claude erstellt daraus eine Datei wie <code>unit02.json</code>, die du hier lädst. Auch Update-Dateien vom PC werden hier eingespielt.</p>
+      <div class="row"><label class="b">Datei wählen<input type="file" id="fi" accept=".json,application/json" hidden></label></div>
+      <details style="margin-top:10px"><summary>Stattdessen Text einfügen</summary><textarea id="ta" placeholder="JSON-Text hier einfügen"></textarea><button class="b sec" id="tab" style="margin-top:8px">Übernehmen</button></details>
+    </div>
+    <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Update für die Handys erstellen</h3>
+      <p>Enthält alle Vokabeln und den aktuellen Lernstand (<b>bis „${esc((byId(S.marker) || pool().slice(-1)[0] || {}).en || "–")}“</b>). Die Datei per Messenger oder E-Mail aufs Handy schicken und dort unter „Datei wählen“ einspielen. Der Lernfortschritt auf dem Handy bleibt erhalten.</p>
+      <div class="row"><button class="b" id="pk">Update-Datei erstellen</button></div><div id="pkt"></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Automatische Updates (optional)</h3>
+      <p class="muted">Liegt die Update-Datei im Internet (z. B. GitHub Pages oder Dropbox-Direktlink), holt sich das Handy neue Versionen beim Start selbst.</p>
+      <div class="row"><input type="text" id="url" class="grow" placeholder="https://…/vokabel-update.json" value="${esc(S.settings.updateUrl)}"><button class="b sec" id="us">Speichern &amp; prüfen</button></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Lernstand sichern</h3>
+      <p class="muted">Sichert den persönlichen Fortschritt (z. B. vor einem Handywechsel). Einspielen über „Datei wählen“.</p>
+      <div class="row"><button class="b sec" id="bk">Sicherung erstellen</button><button class="b sec" id="rs">Alles zurücksetzen</button></div><div id="bkt"></div>
+    </div>
+    <p class="muted" style="margin-top:14px">${S.units.length} Unit(s), ${entries().length} Vokabeln gespeichert · Update-Version ${S.pkgVersion || "–"}</p>`;
+  $("#fi").onchange = () => readFile($("#fi"), d => { applyPackage(d); renderData(); unitPill(); });
+  $("#tab").onclick = () => { try { applyPackage(JSON.parse($("#ta").value)); renderData(); unitPill(); } catch (e) { toast("Der Text ist kein gültiges JSON."); } };
+  $("#pk").onclick = () => {
+    const v = Math.max(Date.now(), S.pkgVersion + 1);
+    const pkg = {type: "vokabel-update", version: v, created: new Date().toISOString(), marker: S.marker || (pool().slice(-1)[0] || {}).id, units: S.units};
+    S.pkgVersion = v; save();
+    const txt = download("vokabel-update.json", pkg);
+    $("#pkt").innerHTML = `<p class="muted" style="margin-top:10px">Falls kein Download startet: Text kopieren und auf dem Handy unter „Text einfügen“ übernehmen.</p><button class="b sec" id="cp">Text kopieren</button>`;
+    $("#cp").onclick = async () => { try { await navigator.clipboard.writeText(txt); toast("Kopiert."); } catch (e) { toast("Kopieren nicht möglich."); } };
+  };
+  $("#us").onclick = () => { S.settings.updateUrl = $("#url").value.trim(); save(); checkUpdate(true); };
+  $("#bk").onclick = () => { const txt = download(`vokabeltrainer-sicherung-${today()}.json`, {type: "fortschritt", state: S});
+    $("#bkt").innerHTML = `<button class="b sec" id="cp2" style="margin-top:10px">Text kopieren</button>`;
+    $("#cp2").onclick = async () => { try { await navigator.clipboard.writeText(txt); toast("Kopiert."); } catch (e) { toast("Kopieren nicht möglich."); } }; };
+  $("#rs").onclick = async () => { if (await ask("Wirklich den gesamten Lernstand löschen? Die Vokabeln bleiben erhalten.")) { S.cards = {}; S.days = {}; S.tests = []; S.tstat = {}; save(); toast("Zurückgesetzt."); renderData(); } };
+}
+async function checkUpdate(verbose) {
+  const u = S.settings.updateUrl; if (!u) return;
+  try { const r = await fetch(u, {cache: "no-store"}); const d = await r.json();
+    if (!applyPackage(d, true) && verbose) toast("Keine neue Version gefunden."); else if (TAB) show(TAB);
+  } catch (e) { if (verbose) toast("Update-Adresse nicht erreichbar."); }
+}
+
+// ===================================================================== Online-Betrieb (GitHub Pages o. ä.)
+const ONLINE = /^https?:$/.test(location.protocol);
+if (ONLINE) {
+  // als App installierbar machen und offline nutzbar halten
+  const l = document.createElement("link"); l.rel = "manifest"; l.href = "manifest.webmanifest"; document.head.append(l);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Update-Datei liegt neben der App: automatisch danach suchen
+  if (!S.settings.updateUrl) S.settings.updateUrl = new URL("vokabel-update.json", location.href).href;
+}
+
+// ===================================================================== Start
+if (!S.marker && pool().length) S.marker = pool().slice(-1)[0].id;
+save();
+window.__vt = {check, variants, norm, buildPlan, makeTest, pool, entries, card, applyPackage, today, addDays, state: () => S}; // für Tests
+show("today");
+checkUpdate(false);
+}
+</script>
+</body>
+</html>
